@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2d31">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="To Do">
+<title>To Do List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@700&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2b2d31,#141518);--board:#fbfbf9;--edge:#e4e4e0;--ink:#1d1d1d;--green:#18a34a;--red:#e5332a;--knob:#111}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg) center/cover no-repeat fixed;transition:background-color .3s;color:var(--ink);font:17px/1.4 "Gaegu",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+
+nav{display:flex;gap:10px;width:min(640px,100%);margin-bottom:-6px;padding:0 14px;position:relative;z-index:0}
+nav button{flex:1;min-height:56px;border:0;border-radius:18px 18px 0 0;background:#55585f;color:#eee;font-size:26px;padding:4px 0 14px}
+nav button[aria-selected=true]{background:var(--board);color:var(--ink)}
+
+.board{position:relative;z-index:1;width:min(640px,100%);background:var(--board);border-radius:28px;padding:22px clamp(14px,4vw,30px) 26px;box-shadow:inset 0 -6px 0 #e9e9e5,inset 0 2px 0 #fff,0 18px 40px rgba(0,0,0,.45)}
+h1{font:700 clamp(38px,9vw,62px)/1.05 "Arvo",Georgia,serif;text-align:center;margin:4px 0 18px;letter-spacing:-.5px}
+.who{text-align:center;margin:-10px 0 14px;font-size:22px;color:#777}
+
+ul{list-style:none;margin:0;padding:12px;background:#f1f1ee;border-radius:10px;box-shadow:inset 0 1px 3px rgba(0,0,0,.12);display:grid;gap:10px}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(10px,3vw,22px);align-items:center}
+.label{background:#fff;border:2px solid var(--edge);border-radius:4px;min-height:64px;display:flex;align-items:center;padding:6px 14px;font-size:clamp(24px,5vw,32px);box-shadow:inset 0 -3px 0 #eeeeea;overflow-wrap:anywhere;line-height:1.1}
+li.on .label{color:#888}
+
+.sw{position:relative;width:clamp(120px,24vw,150px);height:58px;border:0;border-radius:29px;background:#fff;box-shadow:inset 0 2px 5px rgba(0,0,0,.18),0 1px 0 #fff;padding:0}
+.sw svg{position:absolute;top:50%;width:34px;height:34px;translate:0 -50%;transition:opacity .2s}
+.sw .ck{left:16px}.sw .x{right:16px}
+.sw .k{position:absolute;top:4px;left:4px;width:50px;height:50px;border-radius:50%;background:#e7e7e4;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:left .28s cubic-bezier(.3,1.4,.5,1)}
+.sw .k::after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--knob);box-shadow:inset 0 3px 4px rgba(255,255,255,.18)}
+li.on .sw .k{left:calc(100% - 54px)}
+li:not(.on) .sw .ck,li.on .sw .x{opacity:0}
+
+.empty{text-align:center;font-size:24px;color:#888;padding:28px 8px}
+.done{text-align:center;font-size:28px;color:var(--green);margin:16px 0 0;min-height:1.4em}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.tools button{min-height:48px;padding:0 20px;border-radius:24px;border:2px solid #d8d8d4;background:#fff;font-size:22px}
+.tools .pri{background:#222;color:#fff;border-color:#222}
+
+/* edit mode */
+.ed .label{padding:0 6px}
+.ed input{width:100%;border:0;background:transparent;font:inherit;padding:10px 6px;color:inherit}
+.ed li{grid-template-columns:minmax(0,1fr) auto auto auto}
+.ib{width:48px;height:48px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:22px;display:grid;place-items:center}
+.ib.del{color:var(--red)}
+.add{display:flex;gap:10px;margin-top:12px}
+.add input{flex:1;min-height:56px;border:2px dashed #bbb;border-radius:8px;padding:0 14px;font:inherit;font-size:24px;background:#fff;color:var(--ink)}
+.add button{min-width:80px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:24px}
+[hidden]{display:none!important}
+body.t-eunwoo{background-color:#ffd21f;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M44 10L22 52h16l-8 34 30-46H44l10-30z' fill='%23ffe873'/%3E%3Cpath d='M124 84l-22 42h16l-8 34 30-46h-16l10-30z' fill='%23f5b800'/%3E%3Ccircle cx='120' cy='30' r='12' fill='%23ff6b5a' opacity='.55'/%3E%3Ccircle cx='36' cy='126' r='12' fill='%23ff6b5a' opacity='.55'/%3E%3C/svg%3E");background-size:160px;background-repeat:repeat;background-attachment:scroll}
+body.t-jiwoo{background-color:#1f4fd8;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M45 12l9 20 22 2-17 15 5 22-19-11-19 11 5-22-17-15 22-2z' fill='%23ffd93b'/%3E%3Cpath d='M135 100l7 15 16 2-12 11 4 16-15-8-15 8 4-16-12-11 16-2z' fill='%23ff4a3d'/%3E%3Ccircle cx='140' cy='36' r='5' fill='%23fff' opacity='.6'/%3E%3Ccircle cx='40' cy='150' r='5' fill='%23fff' opacity='.6'/%3E%3C/svg%3E");background-size:180px;background-repeat:repeat;background-attachment:scroll}
+body.photo{background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+nav button{box-shadow:0 -2px 8px rgba(0,0,0,.2)}
+.tools label{min-height:48px;padding:0 20px;border-radius:24px;border:2px solid #d8d8d4;background:#fff;font-size:22px;display:inline-flex;align-items:center;cursor:pointer}
+.status{color:#9a9a9a;font-size:15px;text-align:center;margin-top:12px;font-family:system-ui,sans-serif}
+
+dialog{border:0;border-radius:20px;padding:24px;font-size:24px;text-align:center;max-width:90vw}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog div{display:flex;gap:10px;justify-content:center;margin-top:18px}
+dialog button{min-height:48px;padding:0 22px;border-radius:24px;border:2px solid #ddd;background:#fff;font-size:22px}
+dialog .pri{background:var(--red);border-color:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){.sw .k,.sw svg{transition:none}}
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" id="tab-jiwoo" data-k="jiwoo" aria-selected="true">지우</button>
+  <button role="tab" id="tab-eunwoo" data-k="eunwoo" aria-selected="false">은우</button>
+</nav>
+<main class="board" id="board">
+  <h1>To Do List</h1>
+  <ul id="list"></ul>
+  <div class="add" id="addRow" hidden>
+    <input id="newItem" placeholder="할 일 입력 (예: 가방 정리)" maxlength="40" autocomplete="off">
+    <button id="addBtn" aria-label="추가">추가</button>
+  </div>
+  <p class="done" id="msg"></p>
+  <div class="tools">
+    <button id="resetBtn">모두 X로</button>
+    <label id="bgLbl" hidden>배경 사진<input type="file" id="bgFile" accept="image/*" hidden></label>
+    <button id="bgClr" hidden>기본 배경</button>
+    <button id="editBtn" class="pri">편집</button>
+  </div>
+  <p class="status" id="status">불러오는 중…</p>
+</main>
+<dialog id="dlg"><p id="dlgText"></p><div><button id="dlgNo">취소</button><button id="dlgYes" class="pri">확인</button></div></dialog>
+
+<script>
+{
+const KIDS={jiwoo:'지우',eunwoo:'은우'};
+const CK='<svg class="ck" viewBox="0 0 24 24"><path d="M3 13l6 6L21 5" fill="none" stroke="#18a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const X='<svg class="x" viewBox="0 0 24 24"><path d="M6 4l12 16M18 4L6 20" fill="none" stroke="#e5332a" stroke-width="4" stroke-linecap="round"/></svg>';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let cur='jiwoo', editing=false;
+const data={jiwoo:[],eunwoo:[]};
+const bgUrl={jiwoo:null,eunwoo:null};
+
+/* ---- storage: tasks in localStorage, photos in IndexedDB ---- */
+try{const t=localStorage.getItem('todo.tab');if(KIDS[t])cur=t}catch(e){}
+const load=k=>{try{return JSON.parse(localStorage.getItem('todo.'+k))||[]}catch(e){return []}};
+function save(k){
+  try{localStorage.setItem('todo.'+k,JSON.stringify(data[k]))}
+  catch(e){$('status').textContent='저장하지 못했어요'}
+}
+let tmr;const saveSoon=k=>{clearTimeout(tmr);tmr=setTimeout(()=>save(k),400)};
+
+const idb=new Promise((ok,no)=>{
+  try{const r=indexedDB.open('todo',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('bg');
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}
+});
+const tx=(mode,fn)=>idb.then(d=>new Promise((ok,no)=>{const t=d.transaction('bg',mode),q=fn(t.objectStore('bg'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+const getBg=k=>tx('readonly',s=>s.get(k));
+const putBg=(k,b)=>tx('readwrite',s=>s.put(b,k));
+const delBg=k=>tx('readwrite',s=>s.delete(k));
+function showBg(k,blob){
+  if(bgUrl[k])URL.revokeObjectURL(bgUrl[k]);
+  bgUrl[k]=blob?URL.createObjectURL(blob):null;
+}
+/* shrink big photos so they load fast and use little space */
+async function shrink(file){
+  try{
+    const im=await createImageBitmap(file),m=2000,s=Math.min(1,m/Math.max(im.width,im.height));
+    if(s===1&&file.size<1.5e6)return file;
+    const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.86));
+  }catch(e){return file}
+}
+
+/* ---- render ---- */
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));
+  const items=data[cur], ul=$('list');
+  $('board').classList.toggle('ed',editing);
+  $('addRow').hidden=!editing;
+  $('editBtn').textContent=editing?'완료':'편집';
+  $('resetBtn').hidden=editing;
+  $('bgLbl').hidden=!editing;$('bgClr').hidden=!(editing&&bgUrl[cur]);
+  document.body.className='t-'+cur+(bgUrl[cur]?' photo':'');
+  document.body.style.backgroundImage=bgUrl[cur]?'url("'+bgUrl[cur]+'")':'';
+  if(!items.length){
+    ul.innerHTML='<li class="empty" style="display:block">'+(editing?'아래에 할 일을 입력하세요':'편집을 눌러 '+KIDS[cur]+'의 할 일을 추가하세요')+'</li>';
+  }else ul.innerHTML=items.map((it,i)=>editing
+    ?`<li data-i="${i}"><div class="label"><input id="in-${esc(it.id)}" value="${esc(it.t)}" maxlength="40" aria-label="할 일 ${i+1}"></div>
+       <button class="ib up" aria-label="위로" ${i?'':'disabled'}>▲</button><button class="ib dn" aria-label="아래로" ${i<items.length-1?'':'disabled'}>▼</button><button class="ib del" aria-label="삭제">✕</button></li>`
+    :`<li data-i="${i}" class="${it.d?'on':''}"><div class="label">${esc(it.t)}</div>
+       <button class="sw" role="switch" aria-checked="${!!it.d}" aria-label="${esc(it.t)}">${CK}${X}<span class="k"></span></button></li>`).join('');
+  msg();
+}
+function msg(){
+  const it=data[cur];
+  $('msg').textContent=!editing&&it.length&&it.every(x=>x.d)?KIDS[cur]+' 오늘 할 일 끝! 최고야!':'';
+}
+
+/* ---- events ---- */
+document.querySelector('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(editing){data[cur]=data[cur].filter(x=>x.t.trim());clearTimeout(tmr);save(cur)}
+  cur=b.dataset.k;try{localStorage.setItem('todo.tab',cur)}catch(e){}
+  render();
+});
+$('list').addEventListener('click',e=>{
+  const li=e.target.closest('li[data-i]');if(!li)return;
+  const i=+li.dataset.i, items=data[cur];
+  if(e.target.closest('.sw')){
+    items[i].d=!items[i].d;
+    li.classList.toggle('on',items[i].d);
+    li.querySelector('.sw').setAttribute('aria-checked',items[i].d);
+    msg();save(cur);
+  }else if(e.target.closest('.del')){
+    ask(`"${items[i].t}" 를 지울까요?`,()=>{items.splice(i,1);render();save(cur)});
+  }else if(e.target.closest('.up')&&i>0){
+    [items[i-1],items[i]]=[items[i],items[i-1]];render();save(cur);
+  }else if(e.target.closest('.dn')&&i<items.length-1){
+    [items[i+1],items[i]]=[items[i],items[i+1]];render();save(cur);
+  }
+});
+$('list').addEventListener('input',e=>{
+  const li=e.target.closest('li[data-i]');if(!li)return;
+  data[cur][+li.dataset.i].t=e.target.value;saveSoon(cur);
+});
+function add(){
+  const v=$('newItem').value.trim();if(!v)return;
+  data[cur].push({id:uid(),t:v,d:false});$('newItem').value='';
+  render();save(cur);$('newItem').focus();
+}
+$('addBtn').addEventListener('click',add);
+$('newItem').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}});
+$('editBtn').addEventListener('click',()=>{
+  if(editing){data[cur]=data[cur].filter(x=>x.t.trim());clearTimeout(tmr);save(cur)}
+  editing=!editing;render();
+});
+$('resetBtn').addEventListener('click',()=>{
+  if(!data[cur].some(x=>x.d))return;
+  ask(KIDS[cur]+'의 스위치를 모두 X로 돌릴까요?',()=>{data[cur].forEach(x=>x.d=false);render();save(cur)});
+});
+$('bgFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const k=cur;$('status').textContent='사진 넣는 중…';
+  const b=await shrink(f);
+  try{await putBg(k,b);showBg(k,b);$('status').textContent='배경 사진을 바꿨어요'}
+  catch(err){$('status').textContent='사진을 저장하지 못했어요'}
+  render();
+});
+$('bgClr').addEventListener('click',async()=>{
+  try{await delBg(cur)}catch(e){}
+  showBg(cur,null);render();
+});
+
+let onYes=null;
+function ask(t,fn){$('dlgText').textContent=t;onYes=fn;$('dlg').showModal()}
+$('dlgNo').addEventListener('click',()=>$('dlg').close());
+$('dlgYes').addEventListener('click',()=>{$('dlg').close();onYes&&onYes()});
+
+/* ---- boot ---- */
+for(const k in KIDS)data[k]=load(k);
+render();
+$('status').textContent='이 태블릿에 저장돼요';
+for(const k in KIDS)getBg(k).then(b=>{if(b){showBg(k,b);render()}}).catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
